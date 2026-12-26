@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+
+      - name: CLI smoke test
+        run: |
+          mkdir -p /tmp/bv-smoke
+          printf 'smoke test payload\n' > /tmp/bv-smoke/sample.sql
+          tar -czf /tmp/bv-smoke/sample.tar.gz -C /tmp/bv-smoke sample.sql
+          python backup_verify.py /tmp/bv-smoke --pattern '*.tar.gz' --write-sha256
+          python backup_verify.py /tmp/bv-smoke --pattern '*.tar.gz' --check-sha256 --max-age-hours 1 --format json
